@@ -1,0 +1,28 @@
+<section class="level-{{ category.heading }}">
+    <h{{ category.heading }}>{{ category.name }}</h{{ category.heading }}>
+    {% if category.resources %}
+    <table>
+        <thead>
+            <tr>
+                <th>Article</th>
+                <th class="unit">Unité</th>
+                <th class="price">Membre</th>
+                <th class="price">Non-membre</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for resource in category.resources %}
+            <tr>
+                <td>{{ resource.name }}</td>
+                <td class="unit">{{ resource.unit }}</td>
+                <td class="price">{{ resource.price_member }}</td>
+                <td class="price">{{ resource.price_non_member }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+    {% for subcategory in category.categories %}
+        {% include 'legacy/prices_category.html' with category=subcategory %}
+    {% endfor %}
+</section>

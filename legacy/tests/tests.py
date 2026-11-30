@@ -110,6 +110,77 @@ class LegacyTests(TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
 
+    def test_prices(self):
+        url = reverse('legacy:prices')
+        self.assertEqual(url, '/prices')
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'legacy/prices.html')
+        # nested like items2, empty categories (cat10) are left out
+        categories = response.context['categories']
+        self.assertEqual([c['name'] for c in categories], ['cat20'])
+        self.assertEqual(categories[0]['heading'], 2)
+        self.assertEqual(categories[0]['resources'], [])
+        subcategories = categories[0]['categories']
+        self.assertEqual([c['name'] for c in subcategories], ['cat21'])
+        self.assertEqual(subcategories[0]['heading'], 3)
+        self.assertEqual([r['slug'] for r in subcategories[0]['resources']], ['resource'])
+        self.assertContains(response, '<h2>cat20</h2>', html=True)
+        self.assertContains(response, '<h3>cat21</h3>', html=True)
+        self.assertNotContains(response, 'cat10')
+        self.assertContains(response, '<td>resource</td>', html=True)
+        self.assertContains(response, '3.00')
+        self.assertContains(response, '4.00')
+        self.assertNotContains(response, '2.00')  # consumable only price is not shown
+        self.assertNotContains(response, 'Consommable')
+
+    def test_prices_excludes_canteen(self):
+        cat = ResourceCategory.objects.create(name='Boissons, snacks', parent=None)
+        sub = ResourceCategory.objects.create(name='Bières', parent=cat)
+        widget = ResourceWidget.objects.first()
+        unit = ResourceUnit.objects.first()
+        Resource.objects.create(name='Café', slug='cafe', price_member=1, price_not_member=1,
+                                price_consumable_only=1, category=cat, widget=widget, unit=unit)
+        Resource.objects.create(name='Bière', slug='biere', price_member=3, price_not_member=3,
+                                price_consumable_only=3, category=sub, widget=widget, unit=unit)
+
+        response = self.client.get(reverse('legacy:prices'))
+        self.assertEqual([c['name'] for c in response.context['categories']], ['cat20'])
+        self.assertNotContains(response, 'Boissons')
+        self.assertNotContains(response, 'Bière')
+
+    def test_prices_wood_price_range(self):
+        cat = ResourceCategory.objects.create(name='Bois', parent=None)
+        widget = ResourceWidget.objects.first()
+        unit = ResourceUnit.objects.first()
+        for price in (2, 5.5, 1.5):
+            Resource.objects.create(name=f'Bois {price}', slug=f'bois-{price}', price_member=price,
+                                    price_not_member=price + 1, price_consumable_only=0, category=cat,
+                                    widget=widget, unit=unit)
+
+        response = self.client.get(reverse('legacy:prices'))
+        section = [c for c in response.context['categories'] if c['name'] == 'Bois'][0]
+        self.assertEqual(section['resources'], [{'name': 'Bois', 'unit': 'unit',
+                                                 'price_member': '1.50 – 5.50',
+                                                 'price_non_member': '2.50 – 6.50'}])
+        self.assertContains(response, '1.50 – 5.50')
+        self.assertNotContains(response, 'Bois 2')
+
+    def test_prices_excludes_animateurs(self):
+        cat = ResourceCategory.objects.create(name='Animateurs - Caisse', parent=None)
+        sub = ResourceCategory.objects.create(name='sub', parent=cat)
+        widget = ResourceWidget.objects.first()
+        unit = ResourceUnit.objects.first()
+        Resource.objects.create(name='hidden', slug='hidden', price_member=1, price_not_member=1,
+                                price_consumable_only=1, category=cat, widget=widget, unit=unit)
+        Resource.objects.create(name='hidden-sub', slug='hidden-sub', price_member=1, price_not_member=1,
+                                price_consumable_only=1, category=sub, widget=widget, unit=unit)
+
+        response = self.client.get(reverse('legacy:prices'))
+        self.assertEqual([c['name'] for c in response.context['categories']], ['cat20'])
+        self.assertNotContains(response, 'Animateurs')
+        self.assertNotContains(response, 'hidden')
+
     def test_items2(self):
         url = reverse('legacy:items2')
         response = self.client.get(url)

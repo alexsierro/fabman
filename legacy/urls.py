@@ -1,6 +1,6 @@
 from django.urls import path
 
-from legacy.views import user, user2, usage, items, items2, check, projects
+from legacy.views import user, user2, usage, items, items2, prices, check, projects
 
 app_name = 'legacy'
 urlpatterns = [
@@ -10,6 +10,7 @@ urlpatterns = [
     path('usage/<resource>/<visa>/<time>/<project>', usage, name='usage'),
     path('items', items, name='items'),
     path('items2', items2, name='items2'),
+    path('prices', prices, name='prices'),
     path('projects/<visa>', projects, name='projects'),
     path('check/<api_key>/<email>', check, name='check')
 ]

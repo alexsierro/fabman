@@ -4,7 +4,7 @@ from decimal import Decimal
 from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse, JsonResponse, Http404
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, render
 from unidecode import unidecode
 
 from invoicing.models import Resource, Usage, ResourceCategory
@@ -140,7 +140,7 @@ def fill_category(request, category, list):
                 'slug': resource.slug,
                 'name': resource.name,
                 'widget': resource.widget.name,
-                'unit': resource.unit.name,
+                'unit': resource.unit.name if resource.unit else '',
                 PRICE_MEMBER: resource.price_member,
                 PRICE_NON_MEMBER: resource.price_not_member,
                 PRICE_CONSUMABLE_ONLY: resource.price_consumable_only
@@ -167,6 +167,61 @@ def items2(request):
     list = []
     fill_category(request, None, list)
     return JsonResponse(list, safe=False)
+
+# categories (with their subcategories) left out of the price list, matched on the start of the name:
+# animators' cash register is internal, the canteen (drinks, snacks) is not part of the lab's prices
+PRICES_EXCLUDED_CATEGORIES = ('animateurs', 'boissons')
+
+# categories whose resources are price tiers of a single article: shown as one row with a price range
+PRICE_RANGE_CATEGORIES = {'bois'}
+
+
+def price_range(values):
+    low, high = min(values), max(values)
+    return f'{low} – {high}' if low != high else f'{low}'
+
+
+def group_resources(name, resources):
+    units = {resource['unit'] for resource in resources}
+    return {
+        'name': name,
+        'unit': units.pop() if len(units) == 1 else '',
+        PRICE_MEMBER: price_range([resource[PRICE_MEMBER] for resource in resources]),
+        PRICE_NON_MEMBER: price_range([resource[PRICE_NON_MEMBER] for resource in resources]),
+    }
+
+
+def price_category(entry, depth):
+    # keep the items2 tree structure, minus excluded categories; returns None when nothing is left to show
+    resources = [item for item in entry['items'] if item['type'] == 'resource']
+    if resources and entry['name'].strip().lower() in PRICE_RANGE_CATEGORIES:
+        resources = [group_resources(entry['name'], resources)]
+
+    subcategories = [price_category(item, depth + 1) for item in entry['items']
+                     if item['type'] == 'category'
+                     and not item['name'].strip().lower().startswith(PRICES_EXCLUDED_CATEGORIES)]
+    subcategories = [subcategory for subcategory in subcategories if subcategory]
+
+    if not resources and not subcategories:
+        return None
+
+    return {
+        'name': entry['name'],
+        'heading': min(depth + 1, 6),  # top level categories are h2
+        'resources': resources,
+        'categories': subcategories,
+    }
+
+
+def prices(request):
+    tree = []
+    fill_category(request, None, tree)
+
+    root = price_category(tree[0], 0)
+    categories = root['categories'] if root else []
+
+    return render(request, 'legacy/prices.html', {'categories': categories})
+
 
 @allow_all_origins
 def check(request, api_key, email):
