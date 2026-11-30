@@ -129,6 +129,7 @@ class LegacyTests(TestCase):
         self.assertContains(response, '<h3>cat21</h3>', html=True)
         self.assertNotContains(response, 'cat10')
         self.assertContains(response, '<td>resource</td>', html=True)
+        self.assertContains(response, '<td class="unit">unit</td>', html=True)
         self.assertContains(response, '3.00')
         self.assertContains(response, '4.00')
         self.assertNotContains(response, '2.00')  # consumable only price is not shown
@@ -167,11 +168,27 @@ class LegacyTests(TestCase):
 
         response = self.client.get(reverse('legacy:prices'))
         section = [c for c in response.context['categories'] if c['name'] == 'Bois'][0]
-        self.assertEqual(section['resources'], [{'name': 'Bois', 'unit': 'unit',
+        self.assertEqual(section['resources'], [{'name': 'Bois', 'note': 'selon taille et type', 'unit': 'unit',
                                                  'price_member': '1.50 – 5.50',
                                                  'price_non_member': '2.50 – 6.50'}])
         self.assertContains(response, '1.50 – 5.50')
+        self.assertContains(response, '(selon taille et type)')
         self.assertNotContains(response, 'Bois 2')
+
+    def test_prices_wood_grouped_outside_wood_category(self):
+        # wood tiers are grouped by name wherever they are, other resources stay in place
+        cat = ResourceCategory.objects.create(name='Matériaux', parent=None)
+        widget = ResourceWidget.objects.first()
+        unit = ResourceUnit.objects.first()
+        for name, price in (('Plexi', 7), ('Bois 3.-', 3), ('Boisson', 2), ('bois 1.50', 1.5), ('Carton', 1)):
+            Resource.objects.create(name=name, slug=name, price_member=price, price_not_member=price,
+                                    price_consumable_only=0, category=cat, widget=widget, unit=unit)
+
+        response = self.client.get(reverse('legacy:prices'))
+        section = [c for c in response.context['categories'] if c['name'] == 'Matériaux'][0]
+        self.assertEqual([r['name'] for r in section['resources']], ['Plexi', 'Bois', 'Boisson', 'Carton'])
+        self.assertEqual(section['resources'][1]['price_member'], '1.50 – 3.00')
+        self.assertEqual(section['resources'][1]['note'], 'selon taille et type')
 
     def test_prices_excludes_animateurs(self):
         cat = ResourceCategory.objects.create(name='Animateurs - Caisse', parent=None)

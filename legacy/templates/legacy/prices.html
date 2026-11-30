@@ -69,8 +69,10 @@
         h3 { font-size: 1.35rem; margin: 1.5rem 0 0.5rem; color: var(--fablab-red); }
         h4, h5, h6 { font-size: 1.1rem; margin: 1.25rem 0 0.5rem; color: var(--fablab-brown); }
         section section section { padding-left: 1rem; border-left: 3px solid var(--fablab-pink); }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 0.5rem 0.75rem; text-align: left; }
+        /* fixed layout: same column widths in every table, the article column takes the remaining space */
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        th, td { padding: 0.5rem 0.6rem; text-align: left; }
+        td:first-child { overflow-wrap: break-word; }
         th {
             font-size: 0.85rem;
             font-weight: 600;
@@ -80,10 +82,22 @@
             background: var(--fablab-pink);
         }
         td { border-bottom: 1px solid var(--fablab-pink); }
-        .price { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; width: 8rem; }
+        .price { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; width: 7.5rem; }
         td.price { font-weight: 600; }
-        .unit { width: 6rem; }
-        td.unit { color: var(--fablab-grey); }
+        .unit { width: 4.5rem; }
+        td.unit { color: var(--fablab-grey); font-size: 0.85em; overflow-wrap: break-word; }
+        .note { color: var(--fablab-grey); font-size: 0.85em; }
+        @media (max-width: 600px) {
+            body { font-size: 15px; padding: 1rem 0.75rem 2rem; }
+            h2 { font-size: 1.4rem; margin-top: 2rem; }
+            h3 { font-size: 1.2rem; }
+            section section section { padding-left: 0.5rem; }
+            th, td { padding: 0.45rem 0.35rem; }
+            th { font-size: 0.7rem; letter-spacing: 0; }
+            .unit { width: 3.75rem; }
+            td.unit { font-size: 0.8em; }
+            .price { width: 5.5rem; white-space: normal; }
+        }
         .embedded header { display: none; }
         .embedded body { padding-top: 0; }
         .embedded body > section:first-of-type > h2 { margin-top: 0; }

@@ -13,7 +13,7 @@
         <tbody>
             {% for resource in category.resources %}
             <tr>
-                <td>{{ resource.name }}</td>
+                <td>{{ resource.name }}{% if resource.note %} <span class="note">({{ resource.note }})</span>{% endif %}</td>
                 <td class="unit">{{ resource.unit }}</td>
                 <td class="price">{{ resource.price_member }}</td>
                 <td class="price">{{ resource.price_non_member }}</td>

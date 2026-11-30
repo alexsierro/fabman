@@ -173,8 +173,11 @@ def items2(request):
 # animators' cash register is internal, the canteen (drinks, snacks) is not part of the lab's prices
 PRICES_EXCLUDED_CATEGORIES = ('animateurs', 'boissons')
 
-# categories whose resources are price tiers of a single article: shown as one row with a price range
-PRICE_RANGE_CATEGORIES = {'bois'}
+# resources that are price tiers of a single article ("Bois 2.-", "Bois 3,5.-", ...), whatever their category:
+# shown as one row with a price range. Matched on the first word of the name, so "Boissons" is not wood.
+PRICE_RANGE_GROUPS = [
+    (re.compile(r'bois\b', re.IGNORECASE), 'Bois', 'selon taille et type'),
+]
 
 
 def price_range(values):
@@ -182,21 +185,32 @@ def price_range(values):
     return f'{low} – {high}' if low != high else f'{low}'
 
 
-def group_resources(name, resources):
+def group_resources(name, note, resources):
     units = {resource['unit'] for resource in resources}
     return {
         'name': name,
+        'note': note,
         'unit': units.pop() if len(units) == 1 else '',
         PRICE_MEMBER: price_range([resource[PRICE_MEMBER] for resource in resources]),
         PRICE_NON_MEMBER: price_range([resource[PRICE_NON_MEMBER] for resource in resources]),
     }
 
 
+def group_price_ranges(resources):
+    # replace each group of price tiers by a single row, placed where the group's first resource was
+    rows = list(resources)
+    for pattern, name, note in PRICE_RANGE_GROUPS:
+        members = [resource for resource in rows if pattern.match(resource['name'].strip())]
+        if members:
+            position = rows.index(members[0])
+            rows = [resource for resource in rows if resource not in members]
+            rows.insert(position, group_resources(name, note, members))
+    return rows
+
+
 def price_category(entry, depth):
     # keep the items2 tree structure, minus excluded categories; returns None when nothing is left to show
-    resources = [item for item in entry['items'] if item['type'] == 'resource']
-    if resources and entry['name'].strip().lower() in PRICE_RANGE_CATEGORIES:
-        resources = [group_resources(entry['name'], resources)]
+    resources = group_price_ranges(item for item in entry['items'] if item['type'] == 'resource')
 
     subcategories = [price_category(item, depth + 1) for item in entry['items']
                      if item['type'] == 'category'
