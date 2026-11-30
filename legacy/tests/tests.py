@@ -134,6 +134,13 @@ class LegacyTests(TestCase):
         self.assertNotContains(response, '2.00')  # consumable only price is not shown
         self.assertNotContains(response, 'Consommable')
 
+    def test_prices_can_be_iframed(self):
+        response = self.client.get(reverse('legacy:prices'))
+        self.assertNotIn('X-Frame-Options', response.headers)
+        # other pages are still protected against framing
+        response = self.client.get(reverse('legacy:items2'))
+        self.assertEqual(response.headers.get('X-Frame-Options'), 'DENY')
+
     def test_prices_excludes_canteen(self):
         cat = ResourceCategory.objects.create(name='Boissons, snacks', parent=None)
         sub = ResourceCategory.objects.create(name='Bières', parent=cat)

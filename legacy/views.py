@@ -5,6 +5,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse, JsonResponse, Http404
 from django.shortcuts import get_object_or_404, render
+from django.views.decorators.clickjacking import xframe_options_exempt
 from unidecode import unidecode
 
 from invoicing.models import Resource, Usage, ResourceCategory
@@ -213,6 +214,7 @@ def price_category(entry, depth):
     }
 
 
+@xframe_options_exempt  # public, read-only page meant to be embedded (e.g. on fablabsion.ch)
 def prices(request):
     tree = []
     fill_category(request, None, tree)

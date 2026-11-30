@@ -4,6 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Liste de prix - Fablab Sion</title>
+    <script>
+        // when embedded in an iframe (e.g. on fablabsion.ch), the host page already shows the logo and titles
+        if (window.self !== window.top) document.documentElement.classList.add('embedded');
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@400;600&family=Sofia+Sans+Condensed:wght@900&display=swap">
@@ -80,6 +84,9 @@
         td.price { font-weight: 600; }
         .unit { width: 6rem; }
         td.unit { color: var(--fablab-grey); }
+        .embedded header { display: none; }
+        .embedded body { padding-top: 0; }
+        .embedded body > section:first-of-type > h2 { margin-top: 0; }
         @media print {
             body { padding: 0; font-size: 14px; }
             * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -90,7 +97,7 @@
 </head>
 <body>
     <header>
-        <a href="https://fablabsion.ch"><img src="https://fablabsion.ch/wp-content/uploads/2025/10/SYMBOLE-FABLAB.svg" alt="Logo FabLab Sion"></a>
+        <a href="https://fablabsion.ch" target="_top"><img src="https://fablabsion.ch/wp-content/uploads/2025/10/SYMBOLE-FABLAB.svg" alt="Logo FabLab Sion"></a>
         <p class="badge">Fablab Sion</p>
         <h1>Liste de prix</h1>
     </header>
