@@ -100,6 +100,11 @@ CSRF_TRUSTED_ORIGINS = [
     'https://manager.fablabsion.ch',
 ]
 
+if production:
+    CSRF_COOKIE_SECURE = True
+    SESSION_COOKIE_SECURE = True
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
 LEGACY_CORS_ALLOWED_ORIGIN = 'https://fablog.fablabsion.ch'
 
 TEMPLATES = [
