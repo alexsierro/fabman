@@ -76,6 +76,7 @@ INSTALLED_APPS = [
     'dbbackup',  # django-dbbackup
     'django.contrib.humanize',
     'django_extensions',
+    'axes',
 ]
 
 if DEBUG:
@@ -89,7 +90,27 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'axes.middleware.AxesMiddleware',
 ]
+
+AUTHENTICATION_BACKENDS = [
+    'axes.backends.AxesStandaloneBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
+
+
+def _get_axes_client_ip(request):
+    # Nginx overwrites X-Real-IP with the realip-verified client IP behind nginx-proxy.
+    ip = (request.META.get('HTTP_X_REAL_IP') or '').strip()
+    return ip or request.META.get('REMOTE_ADDR')
+
+
+AXES_FAILURE_LIMIT = 5
+AXES_COOLOFF_TIME = 1  # hours
+AXES_RESET_ON_SUCCESS = True
+AXES_LOCKOUT_PARAMETERS = ['ip_address']
+AXES_CLIENT_IP_CALLABLE = _get_axes_client_ip
+AXES_ENABLE_RETRY_AFTER_HEADER = True
 
 if DEBUG:
     MIDDLEWARE += ['debug_toolbar.middleware.DebugToolbarMiddleware']
