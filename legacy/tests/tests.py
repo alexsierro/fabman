@@ -2,7 +2,7 @@ from django.test import TestCase
 from django.urls import reverse
 from unicodedata import name
 
-from invoicing.models import Resource, ResourceCategory, ResourceWidget, ResourceUnit
+from invoicing.models import Resource, ResourceCategory, ResourceWidget, ResourceUnit, Usage
 from legacy.models import CheckKey
 from members.models import Member, Project, ProjectCard
 
@@ -93,6 +93,24 @@ class LegacyTests(TestCase):
         url = reverse('legacy:usage', args=('resource', 'vis', '0.1'))
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
+
+    def test_usage_rejects_invalid_and_out_of_range_time(self):
+        for bad_time in ('0', '-0.1', '-10', 'abc', 'NaN', 'Infinity', '-Infinity', '1e20', '1e-400', '10001', '5000'):
+            with self.subTest(time=bad_time):
+                url = reverse('legacy:usage', args=('resource', 'vis', bad_time))
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 400)
+        self.assertEqual(Usage.objects.count(), 0)
+
+    def test_usage_allows_large_raw_time_with_logger_multiplier(self):
+        resource = Resource.objects.get(slug='resource')
+        resource.logger_multiplier = 3600
+        resource.save()
+        # 48 hours in seconds = 172800 -> qty = 48, total_price = 144
+        url = reverse('legacy:usage', args=('resource', 'vis', '172800'))
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Usage.objects.count(), 1)
 
     def test_project_card_user(self):
         url = reverse('legacy:user', args=('project-card-rfid',))

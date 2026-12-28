@@ -1,11 +1,12 @@
 from functools import wraps
+import math
 import re
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
-from django.http import HttpResponse, JsonResponse, Http404
+from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse, Http404
 from django.shortcuts import get_object_or_404, render
 from django.utils.cache import patch_vary_headers
 from django.views.decorators.clickjacking import xframe_options_exempt
@@ -58,14 +59,35 @@ def user2(request, uid):
 
     raise Http404()
 
+MAX_USAGE_QTY = Decimal('10000')
+MAX_USAGE_TOTAL_PRICE = Decimal('10000')  # Usage.total_price is DecimalField(max_digits=6, decimal_places=2)
+
+
+def _resource_unit_price(resource, member):
+    tariff = member.get_tariff
+    if tariff == PRICE_MEMBER:
+        return resource.price_member
+    if tariff == PRICE_CONSUMABLE_ONLY:
+        return resource.price_consumable_only
+    return resource.price_not_member
+
+
 @allow_fablog_origin
 def usage(request, resource, visa, time, project=None):
+    try:
+        parsed_time = Decimal(time)
+    except InvalidOperation:
+        return HttpResponseBadRequest('Invalid time')
+
+    if not parsed_time.is_finite() or parsed_time <= 0:
+        return HttpResponseBadRequest('Time must be a finite positive number')
+
     resource = get_object_or_404(Resource, slug=resource)
     member = Member.objects.filter(visa=visa).first()
 
     if member is None:
         # try to find a project@visa structure, useful for ProjectCard
-        splitted = visa.rsplit('@',1)
+        splitted = visa.rsplit('@', 1)
         if len(splitted) == 2:
             visa = splitted[1]
             project = splitted[0]
@@ -74,11 +96,20 @@ def usage(request, resource, visa, time, project=None):
             raise Http404()
 
     if project:
-        project = Project.objects.get(member=member, name=project)
+        project = get_object_or_404(Project, member=member, name=project)
 
-    qty = Decimal(time) / Decimal(resource.logger_multiplier)
+    qty = parsed_time / Decimal(resource.logger_multiplier)
+    qty_float = float(qty)
+    if (
+        not qty.is_finite()
+        or not math.isfinite(qty_float)
+        or qty_float <= 0
+        or qty > MAX_USAGE_QTY
+        or abs(Decimal(_resource_unit_price(resource, member)) * qty) >= MAX_USAGE_TOTAL_PRICE
+    ):
+        return HttpResponseBadRequest('Time out of allowed range')
 
-    usage = Usage.objects.create(resource=resource, member=member, project=project, qty=qty, total_price=0)
+    Usage.objects.create(resource=resource, member=member, project=project, qty=qty, total_price=0)
 
     return HttpResponse("ok")
 
