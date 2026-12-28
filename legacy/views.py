@@ -1,10 +1,13 @@
+from functools import wraps
 import re
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse, JsonResponse, Http404
 from django.shortcuts import get_object_or_404, render
+from django.utils.cache import patch_vary_headers
 from django.views.decorators.clickjacking import xframe_options_exempt
 from unidecode import unidecode
 
@@ -15,16 +18,18 @@ from members.models import Member, Project, ProjectCard
 from fabman.settings import MEDIA_URL
 
 
-def allow_all_origins(func):
+def allow_fablog_origin(func):
+    @wraps(func)
     def inner(*args, **kwargs):
         response = func(*args, **kwargs)
-        response['access-control-allow-origin'] = '*'
+        response['Access-Control-Allow-Origin'] = settings.LEGACY_CORS_ALLOWED_ORIGIN
+        patch_vary_headers(response, ('Origin',))
         return response
 
     return inner
 
 
-@allow_all_origins
+@allow_fablog_origin
 def user(request, uid):
     member = Member.objects.filter(rfid=uid).first()
     if member:
@@ -37,7 +42,7 @@ def user(request, uid):
     raise Http404()
 
 
-@allow_all_origins
+@allow_fablog_origin
 def user2(request, uid):
     member = Member.objects.filter(rfid=uid).first()
     if member:
@@ -53,7 +58,7 @@ def user2(request, uid):
 
     raise Http404()
 
-@allow_all_origins
+@allow_fablog_origin
 def usage(request, resource, visa, time, project=None):
     resource = get_object_or_404(Resource, slug=resource)
     member = Member.objects.filter(visa=visa).first()
@@ -78,7 +83,7 @@ def usage(request, resource, visa, time, project=None):
     return HttpResponse("ok")
 
 
-@allow_all_origins
+@allow_fablog_origin
 def items(request):
     categories = ResourceCategory.objects.all()
 
@@ -163,7 +168,7 @@ def fill_category(request, category, list):
     list.append(entry)
 
 
-@allow_all_origins
+@allow_fablog_origin
 def items2(request):
     list = []
     fill_category(request, None, list)
@@ -239,7 +244,7 @@ def prices(request):
     return render(request, 'legacy/prices.html', {'categories': categories})
 
 
-@allow_all_origins
+@allow_fablog_origin
 def check(request, api_key, email):
     if CheckKey.objects.filter(key=api_key).first() is None:
         raise PermissionDenied()
@@ -256,7 +261,7 @@ def check(request, api_key, email):
     return HttpResponse(response)
 
 
-@allow_all_origins
+@allow_fablog_origin
 def projects(request, visa):
     user = Member.objects.filter(visa=visa).first()
     if user:

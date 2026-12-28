@@ -100,6 +100,8 @@ CSRF_TRUSTED_ORIGINS = [
     'https://manager.fablabsion.ch',
 ]
 
+LEGACY_CORS_ALLOWED_ORIGIN = 'https://fablog.fablabsion.ch'
+
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',

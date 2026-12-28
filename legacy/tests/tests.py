@@ -142,6 +142,26 @@ class LegacyTests(TestCase):
         response = self.client.get(reverse('legacy:items2'))
         self.assertEqual(response.headers.get('X-Frame-Options'), 'DENY')
 
+    def test_legacy_cors_restricted_to_fablog(self):
+        for url in (
+            reverse('legacy:user', args=('1234',)),
+            reverse('legacy:user2', args=('1234',)),
+            reverse('legacy:usage', args=('resource', 'vis', '0.1')),
+            reverse('legacy:items'),
+            reverse('legacy:items2'),
+            reverse('legacy:projects', args=('vis',)),
+            reverse('legacy:check', args=('keykey', 'member@fablab')),
+        ):
+            response = self.client.get(url)
+            self.assertEqual(
+                response.headers.get('Access-Control-Allow-Origin'),
+                'https://fablog.fablabsion.ch',
+            )
+            self.assertIn('Origin', response.headers.get('Vary', ''))
+
+        response = self.client.get(reverse('legacy:prices'))
+        self.assertNotIn('Access-Control-Allow-Origin', response.headers)
+
     def test_prices_excludes_canteen(self):
         cat = ResourceCategory.objects.create(name='Boissons, snacks', parent=None)
         sub = ResourceCategory.objects.create(name='Bières', parent=cat)
