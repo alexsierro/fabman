@@ -285,3 +285,15 @@ class KeycloakSignalTest(TestCase):
         member = Member(name='A', surname='B', visa='abc', mail='a@b.ch', member_type='membre')
         member_post_save(None, member, created=False)
         create_or_update_user.assert_called_once_with('abc', 'B', 'A', 'a@b.ch', ['membres'], enabled=True)
+
+
+class RegistrationDisabledTest(TestCase):
+
+    def test_registration_endpoints_return_404(self):
+        self.assertEqual(self.client.get('/members/inscriptions/new/').status_code, 404)
+        self.assertEqual(
+            self.client.post('/members/inscriptions/new/', {'name': 'Bot', 'surname': 'User'}).status_code,
+            404,
+        )
+        self.assertEqual(self.client.get('/members/inscriptions/new/infos/').status_code, 404)
+        self.assertEqual(Member.objects.count(), 0)
