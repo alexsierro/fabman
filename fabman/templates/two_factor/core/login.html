@@ -1,5 +1,5 @@
 {% extends "two_factor/_base_focus.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% load two_factor_tags %}
 
 {% block extra_media %}
@@ -7,6 +7,22 @@
 {% endblock %}
 
 {% block content %}
+  <div style="text-align: center; margin-bottom: 1rem;">
+    {% if form.errors %}
+      <img id="login-mascot" src="{% static 'img/login_error.webp' %}" alt="Login error"
+           style="max-width: 240px; width: 100%; height: auto; border-radius: 8px; background: #fff;">
+    {% elif wizard.steps.current == 'auth' %}
+      <img id="login-mascot" src="{% static 'img/login1.webp' %}" alt="Login"
+           style="max-width: 240px; width: 100%; height: auto; border-radius: 8px; background: #fff;">
+    {% elif device.key_handle %}
+      <img id="login-mascot" src="{% static 'img/login2.webp' %}" alt="Passkey verification"
+           style="max-width: 240px; width: 100%; height: auto; border-radius: 8px; background: #fff;">
+    {% else %}
+      <img id="login-mascot" src="{% static 'img/totp.webp' %}" alt="Authenticator code"
+           style="max-width: 240px; width: 100%; height: auto; border-radius: 8px; background: #fff;">
+    {% endif %}
+  </div>
+
   <h1>{% block title %}{% trans "Login" %}{% endblock %}</h1>
 
   {% if wizard.steps.current == 'auth' %}
@@ -77,11 +93,15 @@
         function showError(msg) {
           errEl.textContent = msg;
           errEl.style.display = 'block';
+          const mascot = document.getElementById('login-mascot');
+          if (mascot) mascot.src = "{% static 'img/login_error.webp' %}";
         }
 
         btn.addEventListener('click', async function () {
           errEl.style.display = 'none';
           btn.disabled = true;
+          const mascot = document.getElementById('login-mascot');
+          if (mascot) mascot.src = "{% static 'img/login2.webp' %}";
           try {
             const optRes = await fetch("{% url 'passkey_login_options' %}", {
               credentials: 'same-origin',

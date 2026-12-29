@@ -44,6 +44,7 @@ class AdminLoginLockoutTests(TestCase):
         )
         self.assertEqual(response.status_code, 429)
         self.assertIn('Retry-After', response.headers)
+        self.assertContains(response, 'img/login_error.webp', status_code=429)
 
         # Even the right password is blocked from the locked IP
         response = self.client.post(
@@ -108,6 +109,11 @@ class AdminTwoFactorTests(TestCase):
         response = self.client.get(self.login_url)
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, 'cdnjs.cloudflare.com')
+        self.assertContains(response, 'img/login1.webp')
+
+        bad = self.client.post(self.login_url, _login_payload('admin', 'wrong-password'))
+        self.assertEqual(bad.status_code, 200)
+        self.assertContains(bad, 'img/login_error.webp')
 
     def test_unenrolled_staff_redirected_to_2fa_setup_and_cannot_bypass(self):
         # Anonymous visit to /admin/ redirects through /admin/login/ to two_factor login
@@ -152,6 +158,7 @@ class AdminTwoFactorTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'token-otp_token')
+        self.assertContains(response, 'img/totp.webp')
 
         # Still cannot access /admin/ before completing OTP step
         self.assertEqual(self.client.get(self.admin_url).status_code, 302)

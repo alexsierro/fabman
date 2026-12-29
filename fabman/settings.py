@@ -118,6 +118,7 @@ AXES_RESET_ON_SUCCESS = True
 AXES_LOCKOUT_PARAMETERS = ['ip_address']
 AXES_CLIENT_IP_CALLABLE = _get_axes_client_ip
 AXES_ENABLE_RETRY_AFTER_HEADER = True
+AXES_LOCKOUT_TEMPLATE = 'two_factor/core/lockout.html'
 
 LOGIN_URL = 'two_factor:login'
 LOGIN_REDIRECT_URL = '/admin/'

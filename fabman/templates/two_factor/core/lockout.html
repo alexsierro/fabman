@@ -1,0 +1,11 @@
+{% extends "two_factor/_base.html" %}
+{% load i18n static %}
+
+{% block content %}
+  <div style="text-align: center; margin-bottom: 1rem;">
+    <img src="{% static 'img/login_error.webp' %}" alt="Account locked"
+         style="max-width: 240px; width: 100%; height: auto; border-radius: 8px; background: #fff;">
+  </div>
+  <h1>{% block title %}{% trans "Too Many Login Attempts" %}{% endblock %}</h1>
+  <p>{% trans "Account locked: too many failed login attempts. Please try again later." %}</p>
+{% endblock %}
