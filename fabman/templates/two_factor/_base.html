@@ -1,0 +1,200 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{% block title %}FabMan{% endblock %} | FabMan</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="{% static 'admin/css/base.css' %}">
+  <style>
+    {% if APP_VERSION == 'local' %}
+    :root, html[data-theme="light"], html[data-theme="dark"] {
+      --primary: #ffb74d;
+      --secondary: #e65100;
+      --accent: #fff3e0;
+      --header-bg: var(--secondary);
+      --button-bg: var(--secondary);
+      --button-hover-bg: #f57c00;
+      --default-button-bg: #a63c00;
+      --default-button-hover-bg: #e65100;
+    }
+    {% endif %}
+    body {
+      margin: 0;
+      background: var(--darkened-bg, #f8f8f8);
+      color: var(--body-fg, #333);
+    }
+    .tf-header {
+      background: var(--header-bg, #417690);
+      color: var(--header-color, #ffc);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .tf-header a {
+      color: var(--header-link-color, #fff);
+      text-decoration: none;
+    }
+    .tf-header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 400;
+      color: var(--accent, #f5dd5d);
+    }
+    .tf-card {
+      max-width: 520px;
+      margin: 2.5rem auto;
+      padding: 1.75rem 2rem;
+      background: var(--body-bg, #fff);
+      border: 1px solid var(--hairline-color, #e8e8e8);
+      border-radius: 6px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+    .tf-card h1 {
+      margin-top: 0;
+      font-size: 1.35rem;
+      color: var(--body-fg, #333);
+    }
+    .tf-card h2, .tf-card h3 {
+      margin-top: 1.5rem;
+      font-size: 1.05rem;
+    }
+    .tf-card table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 1rem;
+    }
+    .tf-card table th {
+      text-align: left;
+      padding: 6px 10px 6px 0;
+      vertical-align: top;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .tf-card table td {
+      padding: 6px 0;
+    }
+    .tf-card input[type="text"],
+    .tf-card input[type="password"],
+    .tf-card input[type="number"],
+    .tf-card select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 7px 10px;
+      border: 1px solid var(--border-color, #ccc);
+      border-radius: 4px;
+      background: var(--body-bg, #fff);
+      color: var(--body-fg, #333);
+    }
+    .tf-card ul {
+      list-style: none;
+      padding-left: 0;
+    }
+    .tf-card ul.errorlist {
+      color: var(--error-fg, #ba2121);
+      margin: 0 0 0.5rem;
+      font-weight: 600;
+    }
+    .tf-card .btn {
+      display: inline-block;
+      padding: 8px 14px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 0.9rem;
+      margin: 4px 4px 4px 0;
+    }
+    .tf-card .btn-primary,
+    .tf-card .btn-info {
+      background: var(--default-button-bg, #417690);
+      color: var(--button-fg, #fff);
+    }
+    .tf-card .btn-primary:hover,
+    .tf-card .btn-info:hover {
+      background: var(--default-button-hover-bg, #205067);
+    }
+    .tf-card .btn-secondary {
+      background: var(--button-bg, #79aec8);
+      color: var(--button-fg, #fff);
+    }
+    .tf-card .btn-secondary:hover {
+      background: var(--button-hover-bg, #609ab6);
+    }
+    .tf-card .btn-warning {
+      background: var(--delete-button-bg, #ba2121);
+      color: #fff;
+    }
+    .tf-card .btn-link {
+      background: transparent;
+      color: var(--link-fg, #447e9b);
+    }
+    .tf-card .btn[disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .tf-card .btn-block {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      text-align: center;
+    }
+    .tf-card .bg-white {
+      background: #fff;
+      padding: 8px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+    .tf-card .alert {
+      padding: 10px 12px;
+      border-radius: 4px;
+      margin: 0.75rem 0;
+      background: var(--message-warning-bg, #ffc);
+      color: #333;
+    }
+    .tf-card .text-danger {
+      color: var(--error-fg, #ba2121);
+      font-weight: 600;
+    }
+    .tf-card .float-right {
+      float: right;
+    }
+    .tf-header form {
+      margin: 0;
+    }
+    .tf-header button {
+      background: transparent;
+      border: none;
+      color: var(--header-link-color, #fff);
+      cursor: pointer;
+      font: inherit;
+      padding: 0;
+    }
+  </style>
+  {% block extra_media %}{% endblock %}
+</head>
+<body>
+  <header class="tf-header">
+    <h1>{% if user.is_verified %}<a href="{% url 'admin:index' %}">Fablab Sion - FabMan</a>{% else %}Fablab Sion - FabMan{% endif %}</h1>
+    {% if user.is_authenticated %}
+      <nav>
+        {% if user.is_verified %}
+          <a href="{% url 'admin:index' %}">Admin</a>
+        {% else %}
+          <form method="post" action="{% url 'account_logout' %}">
+            {% csrf_token %}
+            <button type="submit">Log out</button>
+          </form>
+        {% endif %}
+      </nav>
+    {% endif %}
+  </header>
+
+  {% block content_wrapper %}
+    <main class="tf-card">
+      {% block content %}{% endblock %}
+    </main>
+  {% endblock %}
+</body>
+</html>

@@ -1,0 +1,12 @@
+{% extends "two_factor/_base.html" %}
+{% load i18n %}
+
+{% block content %}
+  <h1>{% block title %}{% trans "Two-Factor Authentication Enabled" %}{% endblock %}</h1>
+
+  <p>{% blocktrans trimmed %}Congratulations, you've successfully enabled two-factor
+      authentication for your account.{% endblocktrans %}</p>
+
+  <p><a href="{% url 'admin:index' %}" class="btn btn-primary btn-block">{% trans "Continue to FabMan Admin" %}</a></p>
+  <p><a href="{% url 'two_factor:profile' %}" class="btn btn-link">{% trans "Account Security" %}</a></p>
+{% endblock %}

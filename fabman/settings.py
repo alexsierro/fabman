@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/3.1/ref/settings/
 """
 import os
+import sys
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -77,6 +78,11 @@ INSTALLED_APPS = [
     'django.contrib.humanize',
     'django_extensions',
     'axes',
+    'django_otp',
+    'django_otp.plugins.otp_static',
+    'django_otp.plugins.otp_totp',
+    'two_factor',
+    'two_factor.plugins.webauthn',
 ]
 
 if DEBUG:
@@ -88,6 +94,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django_otp.middleware.OTPMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'axes.middleware.AxesMiddleware',
@@ -111,6 +118,16 @@ AXES_RESET_ON_SUCCESS = True
 AXES_LOCKOUT_PARAMETERS = ['ip_address']
 AXES_CLIENT_IP_CALLABLE = _get_axes_client_ip
 AXES_ENABLE_RETRY_AFTER_HEADER = True
+
+LOGIN_URL = 'two_factor:login'
+LOGIN_REDIRECT_URL = '/admin/'
+TWO_FACTOR_PATCH_ADMIN = False  # Handled explicitly via FabmanAdminSite in fabman/urls.py
+TWO_FACTOR_WEBAUTHN_RP_NAME = 'FabLab Sion - FabMan'
+TWO_FACTOR_WEBAUTHN_UV_REQUIREMENT = 'required'
+# Require 2FA/Passkey on /admin/ in both production and local runserver
+# (disabled only during automated test runs where unrelated tests use force_login;
+# fabman/tests.py explicitly tests ADMIN_OTP_REQUIRED=True).
+ADMIN_OTP_REQUIRED = not ('test' in sys.argv or 'pytest' in sys.modules)
 
 if DEBUG:
     MIDDLEWARE += ['debug_toolbar.middleware.DebugToolbarMiddleware']

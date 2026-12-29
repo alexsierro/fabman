@@ -240,8 +240,8 @@ class MemberStatisticsTest(TestCase):
 
     def test_non_staff_is_denied(self):
         self.client.force_login(User.objects.create_user('member'))
-        response = self.client.get(self.url)
-        self.assertRedirects(response, f"{reverse('admin:login')}?next={self.url}")
+        response = self.client.get(self.url, follow=True)
+        self.assertRedirects(response, f"{reverse('two_factor:login')}?next={self.url}")
 
     def test_staff_without_view_permission_is_denied(self):
         self.client.force_login(User.objects.create_user('staff', is_staff=True))

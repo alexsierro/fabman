@@ -1,0 +1,141 @@
+{% extends "two_factor/_base_focus.html" %}
+{% load i18n %}
+{% load two_factor_tags %}
+
+{% block extra_media %}
+  {{ form.media }}
+{% endblock %}
+
+{% block content %}
+  <h1>{% block title %}{% trans "Login" %}{% endblock %}</h1>
+
+  {% if wizard.steps.current == 'auth' %}
+    <p>{% blocktrans %}Enter your credentials.{% endblocktrans %}</p>
+  {% elif wizard.steps.current == 'token' %}
+    <p>{{ device|as_verbose_action }}</p>
+  {% endif %}
+
+  <form action="" method="post">
+    {% block main_form_content %}
+    {% csrf_token %}
+    {% include "two_factor/_wizard_forms.html" %}
+
+    {# hidden submit button to enable [enter] key #}
+    <input type="submit" value="" hidden />
+
+    {% if other_devices %}
+      <p>{% trans "Or, alternatively, use one of your other authentication methods:" %}</p>
+      <p>
+        {% for other in other_devices %}
+        <button name="challenge_device" value="{{ other.persistent_id }}"
+                class="btn btn-secondary btn-block" type="submit">
+          {{ other|as_action }}
+        </button>
+      {% endfor %}</p>
+    {% endif %}
+
+    {% include "two_factor/_wizard_actions.html" %}
+    {% endblock %}
+  </form>
+
+  {% if wizard.steps.current == 'auth' %}
+    <div id="passkey-login-box" style="display: none; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--hairline-color, #e8e8e8);">
+      <button type="button" id="passkey-login-btn" class="btn btn-secondary btn-block">
+        {% trans "Sign in with a Passkey" %}
+      </button>
+      <p id="passkey-login-error" class="text-danger" style="display: none; margin-top: 0.5rem;"></p>
+    </div>
+    <script>
+      (function () {
+        if (!window.PublicKeyCredential || !navigator.credentials) return;
+
+        const box = document.getElementById('passkey-login-box');
+        const btn = document.getElementById('passkey-login-btn');
+        const errEl = document.getElementById('passkey-login-error');
+        box.style.display = 'block';
+
+        function b64urlToBuf(str) {
+          const pad = '='.repeat((4 - (str.length % 4)) % 4);
+          const bin = atob((str + pad).replace(/-/g, '+').replace(/_/g, '/'));
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return bytes.buffer;
+        }
+
+        function bufToB64url(buf) {
+          if (buf == null) return null;
+          const bytes = new Uint8Array(buf);
+          let bin = '';
+          for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+          return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function showError(msg) {
+          errEl.textContent = msg;
+          errEl.style.display = 'block';
+        }
+
+        btn.addEventListener('click', async function () {
+          errEl.style.display = 'none';
+          btn.disabled = true;
+          try {
+            const optRes = await fetch("{% url 'passkey_login_options' %}", {
+              credentials: 'same-origin',
+            });
+            if (!optRes.ok) throw new Error('Could not start passkey sign-in.');
+            const options = await optRes.json();
+            options.challenge = b64urlToBuf(options.challenge);
+            if (options.allowCredentials) {
+              options.allowCredentials = options.allowCredentials.map((c) => ({
+                ...c,
+                id: b64urlToBuf(c.id),
+              }));
+            }
+
+            const assertion = await navigator.credentials.get({ publicKey: options });
+            const csrfInput = document.querySelector('input[name="csrfmiddlewaretoken"]');
+            const nextParam = new URLSearchParams(window.location.search).get('next') || '';
+
+            const verifyRes = await fetch("{% url 'passkey_login_verify' %}", {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfInput ? csrfInput.value : '',
+              },
+              body: JSON.stringify({
+                next: nextParam,
+                credential: {
+                  id: assertion.id,
+                  rawId: bufToB64url(assertion.rawId),
+                  type: assertion.type,
+                  response: {
+                    clientDataJSON: bufToB64url(assertion.response.clientDataJSON),
+                    authenticatorData: bufToB64url(assertion.response.authenticatorData),
+                    signature: bufToB64url(assertion.response.signature),
+                    userHandle: bufToB64url(assertion.response.userHandle),
+                  },
+                },
+              }),
+            });
+
+            const data = await verifyRes.json();
+            if (!verifyRes.ok) {
+              showError(data.error || 'Passkey sign-in failed.');
+              return;
+            }
+            window.location.assign(data.redirect_url);
+          } catch (err) {
+            if (err && err.name === 'NotAllowedError') {
+              showError('Passkey sign-in was cancelled or timed out.');
+            } else {
+              showError((err && err.message) || 'Passkey sign-in failed.');
+            }
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      })();
+    </script>
+  {% endif %}
+{% endblock %}

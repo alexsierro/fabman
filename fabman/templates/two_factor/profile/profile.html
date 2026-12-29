@@ -1,0 +1,52 @@
+{% extends "two_factor/_base.html" %}
+{% load i18n %}
+
+{% block content %}
+  <h1>{% block title %}{% trans "Account Security" %}{% endblock %}</h1>
+
+  {% if messages %}
+    {% for message in messages %}
+      <p class="alert">{{ message }}</p>
+    {% endfor %}
+  {% endif %}
+
+  {% if devices %}
+    <h2>{% trans "Configured 2FA Devices" %}</h2>
+    <table>
+      {% for device in devices %}
+        <tr>
+          <td>
+            <strong>{{ device.name }}</strong>
+            {% if device.is_primary %}<small>(primary)</small>{% endif %}<br>
+            <small>{{ device.type_label }}</small>
+          </td>
+          <td style="text-align: right; vertical-align: middle;">
+            {% if can_remove_device %}
+              <form method="post" action="{% url 'two_factor_delete_device' device.kind device.id %}" style="margin: 0;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-warning">{% trans "Remove" %}</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </table>
+
+    {% if not can_remove_device %}
+      <p><small>{% trans "Add another device before removing your last one." %}</small></p>
+    {% endif %}
+
+    <p><a href="{% url 'two_factor_add_device' %}" class="btn btn-primary btn-block">
+      {% trans "Add another device" %}</a></p>
+    {% if user.is_verified %}
+      <p><a href="{% url 'admin:index' %}" class="btn btn-secondary btn-block">
+        {% trans "Back to FabMan Admin" %}</a></p>
+    {% endif %}
+  {% else %}
+    <p>{% blocktrans trimmed %}Two-factor authentication is not enabled for your
+      account. Enable two-factor authentication for enhanced account
+      security.{% endblocktrans %}</p>
+    <p><a href="{% url 'two_factor:setup' %}" class="btn btn-primary">
+      {% trans "Enable Two-Factor Authentication" %}</a></p>
+  {% endif %}
+{% endblock %}
