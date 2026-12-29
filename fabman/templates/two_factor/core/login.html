@@ -34,7 +34,11 @@
       {% endfor %}</p>
     {% endif %}
 
-    {% include "two_factor/_wizard_actions.html" %}
+    {% if wizard.steps.current == 'auth' %}
+      <button type="submit" class="btn btn-primary btn-block">{% trans "Log in" %}</button>
+    {% else %}
+      {% include "two_factor/_wizard_actions.html" %}
+    {% endif %}
     {% endblock %}
   </form>
 
