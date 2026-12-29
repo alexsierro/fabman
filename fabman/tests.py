@@ -319,3 +319,20 @@ class AdminTwoFactorTests(TestCase):
             content_type='application/json',
         )
         self.assertEqual(res.status_code, 401)
+
+
+class ErrorPageTemplatesTests(TestCase):
+
+    def test_django_error_views_render_custom_templates(self):
+        from django.test import RequestFactory
+        from django.views import defaults
+
+        rf = RequestFactory()
+        for handler, kwargs, status, img in (
+            (defaults.permission_denied, {'exception': Exception('denied')}, 403, '/static/img/401.webp'),
+            (defaults.page_not_found, {'exception': Exception('missing')}, 404, '/static/img/404.webp'),
+            (defaults.server_error, {}, 500, '/static/img/500.webp'),
+        ):
+            response = handler(rf.get('/missing'), **kwargs)
+            self.assertEqual(response.status_code, status)
+            self.assertIn(img, response.content.decode('utf-8'))
